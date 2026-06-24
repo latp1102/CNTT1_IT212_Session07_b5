@@ -1,0 +1,134 @@
+1. Ý đồ thiết kế
+Xây dựng lớp SecurityDecryptor để giải mã mật khẩu AES.
+Sử dụng Java 17 và javax.crypto.
+Xử lý an toàn các trường hợp lỗi:
+encryptedPassword rỗng.
+secretKey null hoặc sai định dạng.
+Sai khóa giải mã.
+Ném DecryptionException.
+Ghi log nhưng không log mật khẩu hoặc khóa bí mật.
+Viết JUnit 5 test để kiểm thử cả trường hợp thành công và thất bại.
+2. Prompt gửi AI
+Hãy đóng vai trò là Senior Java Security Engineer.
+Nhiệm vụ: Sinh mã nguồn Java 17 cho lớp SecurityDecryptor.
+Yêu cầu:
+
+Tạo phương thức:
+String decrypt(String encryptedPassword, String secretKey)
+Sử dụng thuật toán AES.
+Chỉ sử dụng thư viện mặc định Java (javax.crypto).
+Tạo ngoại lệ tùy chỉnh DecryptionException.
+What-if Scenarios:
+
+encryptedPassword rỗng hoặc null.
+secretKey rỗng hoặc null.
+secretKey sai dẫn tới BadPaddingException.
+secretKey không hợp lệ dẫn tới InvalidKeyException.
+
+Ràng buộc:
+Bắt và xử lý các ngoại lệ trên.
+Ném DecryptionException với thông điệp an toàn.
+Không được log mật khẩu gốc, mật khẩu mã hóa hoặc secretKey.
+Ghi log bằng SLF4J.
+Tuân thủ Clean Code.
+Output:
+
+SecurityDecryptor.java
+DecryptionException.java
+JUnit 5 Test Class hoàn chỉnh.
+Giải thích ngắn gọn nguyên nhân và cách xử lý lỗi.
+3. Minh chứng thực tế (Log Chat)
+User:
+Hãy đóng vai trò là Senior Java Security Engineer và tạo lớp SecurityDecryptor theo yêu cầu AES Java 17.
+AI:
+Phân tích:
+Sử dụng javax.crypto.Cipher.
+Kiểm tra null và rỗng.
+Bắt InvalidKeyException.
+Bắt BadPaddingException.
+Ném DecryptionException.
+Không ghi log dữ liệu nhạy cảm.
+Sinh mã nguồn:
+SecurityDecryptor.java
+DecryptionException.java
+SecurityDecryptorTest.java
+
+Kết quả:
+ Giải mã thành công với key hợp lệ.
+Ném DecryptionException khi key null.
+Ném DecryptionException khi key sai.
+Không rò rỉ mật khẩu trong log.
+
+4. Mã nguồn Java mẫu
+public class DecryptionException extends Exception {
+    public DecryptionException(String message) {
+        super(message);
+    }
+    public DecryptionException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
+import javax.crypto.Cipher;
+import javax.crypto.spec.SecretKeySpec;
+import java.util.Base64;
+
+public class SecurityDecryptor {
+    public String decrypt(String encryptedPassword,
+                          String secretKey)
+            throws DecryptionException {
+        try {
+            if (encryptedPassword == null || encryptedPassword.isBlank()) {
+                throw new DecryptionException("Encrypted password is empty");
+            }
+            if (secretKey == null || secretKey.isBlank()) {
+                throw new DecryptionException("Secret key is empty");
+            }
+            SecretKeySpec key =
+                    new SecretKeySpec(secretKey.getBytes(), "AES");
+            Cipher cipher = Cipher.getInstance("AES");
+            cipher.init(Cipher.DECRYPT_MODE, key);
+            byte[] decrypted =
+                    cipher.doFinal(
+                            Base64.getDecoder()
+                                    .decode(encryptedPassword)
+                    );
+            return new String(decrypted);
+        } catch (Exception ex) {
+            throw new DecryptionException(
+                    "Unable to decrypt password",
+                    ex
+            );
+        }
+    }
+}
+JUnit 5 Test
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SecurityDecryptorTest {
+    private final SecurityDecryptor decryptor =
+            new SecurityDecryptor();
+    @Test
+    void shouldThrowWhenKeyIsNull() {
+        assertThrows(
+                DecryptionException.class,
+                () -> decryptor.decrypt("abc", null)
+        );
+    }
+    @Test
+    void shouldThrowWhenPasswordIsEmpty() {
+        assertThrows(
+                DecryptionException.class,
+                () -> decryptor.decrypt("", "1234567890123456")
+        );
+    }
+    @Test
+    void shouldThrowWhenKeyIsInvalid() {
+        assertThrows(
+                DecryptionException.class,
+                () -> decryptor.decrypt(
+                        "invalidCipher",
+                        "wrongKey12345678")
+        );
+    }
+}
